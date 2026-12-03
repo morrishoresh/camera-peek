@@ -20,6 +20,8 @@ echo "Built $APP"
 
 if [[ "${1:-}" == "--install" ]]; then
     pkill -x CameraPeek || true
+    # open fails with -600 while the old process is still registered; wait for it to exit.
+    for _ in {1..50}; do pgrep -x CameraPeek >/dev/null || break; sleep 0.1; done
     rm -rf /Applications/CameraPeek.app
     cp -R "$APP" /Applications/
     open /Applications/CameraPeek.app
