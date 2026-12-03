@@ -1,8 +1,9 @@
 import AppKit
 import AVFoundation
 
-/// Floating window showing the camera, or a note when camera access is off.
-final class CameraWindow: NSWindow {
+/// Floating window showing the camera, or a note when camera access is off. A non-activating panel, so it becomes
+/// key when opened from the status item even though macOS does not activate the app for that click.
+final class CameraWindow: NSPanel {
     private static let defaultSize = NSSize(width: 480, height: 270)
     private static let minWidth: CGFloat = 200
 
@@ -13,12 +14,13 @@ final class CameraWindow: NSWindow {
     init(session: AVCaptureSession) {
         previewLayer = AVCaptureVideoPreviewLayer(session: session)
         super.init(contentRect: NSRect(origin: .zero, size: Self.defaultSize),
-                   styleMask: [.titled, .closable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
+                   styleMask: [.titled, .closable, .resizable, .fullSizeContentView, .nonactivatingPanel], backing: .buffered, defer: false)
         title = "CameraPeek"
         titlebarAppearsTransparent = true
         titleVisibility = .hidden
         isMovableByWindowBackground = true
         isReleasedWhenClosed = false
+        hidesOnDeactivate = false
         level = .floating
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         backgroundColor = .black
@@ -46,6 +48,17 @@ final class CameraWindow: NSWindow {
             deniedView.widthAnchor.constraint(lessThanOrEqualTo: previewView.widthAnchor, constant: -32),
         ])
     }
+
+    /// Esc closes the window.
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .keyDown, event.keyCode == 53 {
+            close()
+            return
+        }
+        super.sendEvent(event)
+    }
+
+    override var canBecomeKey: Bool { true }
 
     var isMirrored = true {
         didSet { applyMirroring() }

@@ -53,8 +53,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             window.setFrameAutosaveName(Self.frameName)
             isWindowPlaced = true
         }
-        window.makeKeyAndOrderFront(nil)
-        NSApp.activate()
+        window.orderFrontRegardless()
+        window.makeKey()
         updateIcon(isOpen: true)
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized:
