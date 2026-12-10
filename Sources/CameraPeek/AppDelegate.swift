@@ -16,6 +16,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let window = CameraWindow(session: camera.session)
         window.delegate = self
         window.isMirrored = UserDefaults.standard.bool(forKey: Self.mirrorKey)
+        window.cameras = { [unowned self] in
+            let current = currentDevice?.uniqueID
+            return Camera.devices.map { .init(id: $0.uniqueID, name: $0.localizedName, isCurrent: $0.uniqueID == current) }
+        }
+        window.onChooseCamera = { [unowned self] in chooseCamera(id: $0) }
+        window.onToggleMirror = { [unowned self] in toggleMirror() }
+        window.onResetFrame = { [unowned self] in placeBelowStatusItem(self.window) }
         return window
     }()
     private var isWindowPlaced = false
@@ -110,7 +117,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         open.target = self
         menu.addItem(open)
         menu.addItem(.separator())
-        let current = camera.device ?? Camera.device(id: UserDefaults.standard.string(forKey: Self.cameraKey))
+        let current = currentDevice
         for device in Camera.devices {
             let item = NSMenuItem(title: device.localizedName, action: #selector(chooseCamera(_:)), keyEquivalent: "")
             item.target = self
@@ -138,8 +145,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     @objc private func toggleFromMenu() { toggleWindow() }
 
+    /// The camera in use, or the one that will be used when the window opens.
+    private var currentDevice: AVCaptureDevice? {
+        camera.device ?? Camera.device(id: UserDefaults.standard.string(forKey: Self.cameraKey))
+    }
+
     @objc private func chooseCamera(_ sender: NSMenuItem) {
-        guard let id = sender.representedObject as? String, let device = Camera.device(id: id) else { return }
+        guard let id = sender.representedObject as? String else { return }
+        chooseCamera(id: id)
+    }
+
+    private func chooseCamera(id: String) {
+        guard let device = Camera.device(id: id) else { return }
         UserDefaults.standard.set(id, forKey: Self.cameraKey)
         guard window.isVisible, AVCaptureDevice.authorizationStatus(for: .video) == .authorized else { return }
         camera.use(device) { [self] in
